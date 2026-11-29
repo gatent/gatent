@@ -8,6 +8,7 @@ from fastapi import FastAPI
 
 from gatent import __version__
 from gatent.protocols.rest.dependencies import set_engine
+from gatent.protocols.rest.host_guard import LoopbackHostGuard
 from gatent.protocols.rest.routes import account, auth, events, health, modules, runs
 from gatent.protocols.shared.engine_factory import build_engine
 
@@ -27,6 +28,9 @@ def create_app() -> FastAPI:
         openapi_url="/v1/openapi.json",
         docs_url="/v1/docs",
     )
+    # solo_local has no auth: refuse DNS-rebinding and cross-site browser
+    # requests before any route runs. See host_guard.py.
+    app.add_middleware(LoopbackHostGuard)
     app.include_router(health.router, prefix="/v1")
     app.include_router(modules.router, prefix="/v1")
     app.include_router(runs.router, prefix="/v1")
