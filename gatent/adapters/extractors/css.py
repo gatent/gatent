@@ -20,6 +20,7 @@ class CssExtractor(Extractor):
           title: { selector: "td.title", attr: "text" }
           url:   { selector: "a.title-link", attr: "href" }
           due:   { selector: "td.due", attr: "data-iso" }
+          id:    { selector: ".", attr: "id" }   # "." is the row itself
     """
 
     async def extract(
@@ -40,7 +41,9 @@ class CssExtractor(Extractor):
 
     @staticmethod
     def _extract_field(row, field_cfg: dict):
-        nodes = row.cssselect(field_cfg["selector"])
+        selector = field_cfg["selector"]
+        # "." means the row element itself; it is not valid CSS, so handle it here.
+        nodes = [row] if selector == "." else row.cssselect(selector)
         if not nodes:
             return field_cfg.get("default")
         node = nodes[0]

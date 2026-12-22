@@ -48,7 +48,8 @@ class CastTransformer(Transformer):
             return str(val).strip().lower() in ("true", "1", "yes", "y")
         if target_type == "datetime":
             try:
-                return datetime.fromisoformat(str(val).strip())
+                # Keep an ISO string: records are stored as JSON and compared across runs.
+                return datetime.fromisoformat(str(val).strip()).isoformat()
             except ValueError:
                 return None
         if target_type == "str":

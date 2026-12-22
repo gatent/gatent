@@ -119,9 +119,9 @@ _JSON_TEMPLATE = {
     "title": "JSON API Watcher",
     "description": "Watch a JSON API endpoint. Replace URL and paths.",
     "tags": ["watcher"],
-    "navigate": {"steps": [{"type": "goto", "url": "https://api.example.com/items"}]},
-    "extract": {"type": "json_path", "row_path": "$.items[*]",
-        "fields": {"id": "$.id", "name": "$.name"}},
+    "navigate": {"steps": [{"type": "api_call", "method": "GET", "url": "https://api.example.com/items"}]},
+    "extract": {"type": "json_path", "rows_path": "$.items[*]",
+        "fields": {"id": {"path": "$.id"}, "name": {"path": "$.name"}}},
 }
 
 _TEMPLATES = {

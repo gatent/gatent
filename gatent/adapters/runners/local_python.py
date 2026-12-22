@@ -99,11 +99,11 @@ class LocalPythonRunner(Runner):
     async def _step_api(client, step, result, headers) -> NavigationResult:
         method = step.get("method", "GET").upper()
         url = step["url"]
+        body = step.get("body") if method in ("POST", "PUT", "PATCH") else None
+        # A text body is sent as written; anything else is sent as JSON.
+        payload = {"content": body} if isinstance(body, str) else {"json": body}
         try:
-            resp = await client.request(
-                method, url, headers=headers,
-                json=step.get("body") if method in ("POST", "PUT", "PATCH") else None,
-            )
+            resp = await client.request(method, url, headers=headers, **payload)
         except (httpx.ConnectError, httpx.ReadTimeout) as e:
             raise TransientError(f"{method} {url} failed: {e}")
         if resp.status_code == 429 or 500 <= resp.status_code < 600:

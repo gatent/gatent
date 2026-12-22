@@ -47,6 +47,9 @@ def map_error(exc: BaseException) -> ErrorMapping:
         return ErrorMapping(202, 0, 0, "Run paused awaiting approval.",
                             "Approve via the notification channel.",
                             ErrorClass.USER_ACTION_REQUIRED.value)
+    if isinstance(exc, FileNotFoundError):
+        return ErrorMapping(404, -32602, 1, str(exc), None,
+                            ErrorClass.PERMANENT.value)
     if isinstance(exc, GatentError):
         return ErrorMapping(500, -32603, 1, str(exc), None,
                             ErrorClass.INTERNAL.value)

@@ -1,7 +1,7 @@
 import click
 
 from gatent import __version__
-from gatent.protocols.cli.commands import auth, events, modules, run, runs, serve
+from gatent.protocols.cli.commands import approvals, auth, events, modules, run, runs, serve
 
 
 @click.group(name="gatent")
@@ -16,6 +16,7 @@ def cli(ctx: click.Context, profile: str | None) -> None:
 
 cli.add_command(serve.serve)
 cli.add_command(run.run)
+cli.add_command(approvals.approvals)
 cli.add_command(auth.auth)
 cli.add_command(modules.modules)
 cli.add_command(runs.runs)

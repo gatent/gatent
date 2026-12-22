@@ -23,6 +23,7 @@ Every module is simultaneously:
 ## Quickstart
 
 ```bash
+git clone https://github.com/gatent/gatent && cd gatent
 pip install -e .
 
 # Scaffold a module from a template
@@ -54,9 +55,27 @@ Claude Desktop config:
 - **solo_local** (default): SQLite state, YAML module files, OS keychain vault. Zero cloud dependencies.
 - **cloud**: Supabase state store, Notion config store, envelope-encrypted vault (AWS KMS + Postgres), Playwright browser runner. Install with `pip install -e ".[cloud]"`. Deployable to Modal via `gatent/deploy.py`.
 
-## Reference modules
+## Approvals
 
-See `modules/` for ready-to-use YAML:
+A module that changes something (submits a form, or sends a non-GET request) can be gated with `requires_approval: true` on a route, or at the top level of the module. A gated run stops before its first request:
+
+```bash
+gatent run my-booking --payload '{"site": "A14"}'   # pauses and prints an approval id
+gatent approvals list
+gatent approvals approve <id>   # shows what will happen, then asks
+gatent approvals deny <id>
+```
+
+- Each request works once, expires after 24 hours, and is void if the module file changes.
+- Gating is opt-in. A module without `requires_approval` runs straight away.
+- For a gated module that only reads, the results are fetched, and the gated ones are held back from sinks and notifiers until you approve.
+- Approving is only possible from the command line, not over REST or MCP. An agent that can run shell commands as you can still run the approve command, so don't give one that access if you rely on this gate.
+- If the gated route has notifiers, they are told that a request is waiting. Approving from the notification itself is not built yet.
+- The `cloud` profile can pause a run but cannot approve one yet, so gated actions stay blocked there.
+
+## Example modules
+
+`modules/` holds example YAML. These show the format and have **not** been tested against the live sites, whose pages, APIs and terms of use you should check first:
 
 | Module | Use case | Auth |
 |---|---|---|
@@ -64,15 +83,15 @@ See `modules/` for ready-to-use YAML:
 | `rec-gov-availability` | Campsite availability alerts | none |
 | `rec-gov-book` | Campsite booking (approval-gated) | session_login |
 | `kdp-title-status` | Amazon KDP publishing status | session_login |
-| `ntfy-approval-gate` | Human-approval primitive | none |
+| `ntfy-approval-gate` | Early sketch of push approvals; needs a callback server that does not exist yet | none |
 
-High-stakes modules set `mcp_exposed: false` and `requires_approval: true` - agents cannot see them, and even direct calls require a human tap on an ntfy push before the action fires.
+Modules with `mcp_exposed: false` are hidden from MCP clients, which can neither list nor call them.
 
 ## Security model
 
 - Credentials never live in module YAML - only `auth_profile_id` references.
 - solo_local: secrets in the OS keychain.
-- cloud: envelope encryption (AES-256-GCM, per-secret DEKs, KMS-wrapped), AAD-bound to profile IDs, full audit trail.
+- cloud: envelope encryption (AES-256-GCM, per-secret DEKs, KMS-wrapped), AAD-bound to profile IDs, with an audit log. Not yet tested end to end.
 
 ## License
 

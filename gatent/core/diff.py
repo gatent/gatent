@@ -39,7 +39,7 @@ class Differ:
         current_by_id = {self._identity_key(r): r for r in current_records}
 
         # New records
-        new_ids = set(current_by_id) - set(prior)
+        new_ids = [i for i in current_by_id if i not in prior]
         for nid in new_ids:
             if "new_record" in self.emit_on:
                 events.append(Event.new_record(
@@ -50,7 +50,7 @@ class Differ:
                 ))
 
         # Deleted records
-        deleted_ids = set(prior) - set(current_by_id)
+        deleted_ids = [i for i in prior if i not in current_by_id]
         for did in deleted_ids:
             if "deleted" in self.emit_on:
                 events.append(Event.deleted(
@@ -61,7 +61,7 @@ class Differ:
                 ))
 
         # Changed records
-        for shared_id in set(prior) & set(current_by_id):
+        for shared_id in [i for i in current_by_id if i in prior]:
             old = prior[shared_id]
             new = current_by_id[shared_id]
             changed = self._changed_fields(old, new)

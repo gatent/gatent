@@ -68,6 +68,12 @@ CREATE TABLE IF NOT EXISTS approval_state (
     snapshot_json TEXT NOT NULL,
     created_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS approval_decisions (
+    approval_request_id TEXT PRIMARY KEY,
+    decision TEXT NOT NULL,
+    decided_at TEXT NOT NULL
+);
 """
 
 
@@ -75,6 +81,7 @@ CREATE TABLE IF NOT EXISTS approval_state (
 class SqliteStateStore:
     def __init__(self, path: str = "./gatent.db"):
         self.path = Path(path).expanduser().resolve()
+        self.path.parent.mkdir(parents=True, exist_ok=True)
         self._connected = False
 
     async def _ensure(self) -> aiosqlite.Connection:
@@ -275,6 +282,37 @@ class SqliteStateStore:
             return json.loads(row[0]) if row else None
         finally:
             await conn.close()
+
+    async def claim_approval(self, approval_request_id: str, decision: str) -> bool:
+        """Record a decision. Returns False if one was already recorded."""
+        conn = await self._ensure()
+        try:
+            cursor = await conn.execute(
+                "INSERT OR IGNORE INTO approval_decisions VALUES (?, ?, ?)",
+                (approval_request_id, decision, datetime.now(timezone.utc).isoformat()),
+            )
+            await conn.commit()
+            return cursor.rowcount == 1
+        finally:
+            await conn.close()
+
+    async def list_pending_approvals(self) -> list[dict]:
+        """Undecided requests, newest first. Expired ones are left out."""
+        conn = await self._ensure()
+        try:
+            cursor = await conn.execute(
+                """
+                SELECT s.approval_request_id, s.snapshot_json FROM approval_state s
+                LEFT JOIN approval_decisions d USING (approval_request_id)
+                WHERE d.approval_request_id IS NULL ORDER BY s.created_at DESC
+                """
+            )
+            rows = await cursor.fetchall()
+        finally:
+            await conn.close()
+        now = datetime.now(timezone.utc)
+        pending = [{"approval_id": r[0], **json.loads(r[1])} for r in rows]
+        return [p for p in pending if datetime.fromisoformat(p["expires_at"]) > now]
 
     # ----- helpers -----
 

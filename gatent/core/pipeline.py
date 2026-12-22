@@ -1,13 +1,18 @@
 """The 9-stage pipeline executor."""
 from __future__ import annotations
 
+import sys
+
 from gatent.core.diff import Differ
+from gatent.core.params import render_navigate, resolve_env
 from gatent.core.router import Router
 from gatent.core.templates import DEFAULT_TEMPLATE, render_template
 from gatent.core.types import (
     AwaitingApproval,
     PipelineContext,
+    RoutedEntry,
     RunRecord,
+    Severity,
     SinkError,
     SkipModule,
 )
@@ -32,7 +37,7 @@ async def execute_pipeline(ctx: PipelineContext, record: RunRecord) -> None:
     # Stage 3: NAVIGATE
     record.stage_started("navigate")
     runner = engine.registry.resolve_runner(module, engine.profile.default_runner)
-    ctx.navigation_result = await runner.navigate(module, ctx)
+    ctx.navigation_result = await runner.navigate(render_navigate(module, ctx), ctx)
     record.stage_ended("navigate")
 
     # Stage 4: EXTRACT
@@ -70,36 +75,63 @@ async def execute_pipeline(ctx: PipelineContext, record: RunRecord) -> None:
     ctx.routed = router.route(ctx.events)
     record.stage_ended("route")
 
-    # Stage 8: SINK
+    # Entries that need approval are held back from sinks and notifiers alike.
+    held = [] if ctx.approved else [e for e in ctx.routed if e.requires_approval]
+    ready = [e for e in ctx.routed if e not in held]
+    await deliver(ctx, record, ready)
+    if held:
+        raise AwaitingApproval(held)
+
+
+async def deliver(ctx: PipelineContext, record: RunRecord, entries: list[RoutedEntry]) -> None:
+    """Stages 8 (SINK) and 9 (NOTIFY) for the given entries."""
+    engine = ctx.engine
+    module = ctx.module
+
     record.stage_started("sink")
-    for entry in ctx.routed:
+    for entry in entries:
         for sink_name in entry.sinks:
-            sink_config = module.config["sinks"][sink_name]
+            sink_config = resolve_env(module.config["sinks"][sink_name])
             sink = engine.registry.resolve_sink(sink_config)
             try:
                 await sink.write(entry.event, sink_config, ctx)
                 record.sinks_succeeded += 1
             except SinkError as e:
                 record.sinks_failed += 1
-                # Log via engine (TODO: pluggable logger)
-                print(f"[gatent] Sink {sink_name} failed: {e}")
+                _log(f"Sink {sink_name} failed: {e}")
     record.stage_ended("sink")
 
-    # Stage 9: NOTIFY
     record.stage_started("notify")
-    for entry in ctx.routed:
-        if entry.requires_approval:
-            raise AwaitingApproval(entry)
-        for notifier_name in entry.notifiers:
-            notifier_config = module.config["notifiers"][notifier_name]
-            notifier = engine.registry.resolve_notifier(notifier_config)
-            template = (
-                module.config.get("notify_templates", {}).get(entry.template_name)
-                or DEFAULT_TEMPLATE
-            )
-            rendered = render_template(template, {"event": entry.event.to_dict()})
-            try:
-                await notifier.send(rendered, entry.severity, notifier_config)
-            except Exception as e:
-                print(f"[gatent] Notifier {notifier_name} failed: {e}")
+    for entry in entries:
+        template = (
+            module.config.get("notify_templates", {}).get(entry.template_name)
+            or DEFAULT_TEMPLATE
+        )
+        rendered = render_template(template, {"event": entry.event.to_dict()})
+        for name in entry.notifiers:
+            await _notify(ctx, name, rendered, entry.severity)
     record.stage_ended("notify")
+
+
+async def send_notice(ctx: PipelineContext, message: str) -> None:
+    """Tell the notifiers on the approval-gated routes that a decision is waiting."""
+    names: list[str] = []
+    for rule in ctx.module.config.get("route", []):
+        if rule.get("requires_approval") or ctx.module.config.get("requires_approval"):
+            names += [n for n in rule.get("notifiers", []) if n not in names]
+    for name in names:
+        await _notify(ctx, name, message, Severity.WARNING)
+
+
+async def _notify(ctx: PipelineContext, name: str, message: str, severity: Severity) -> None:
+    try:
+        config = resolve_env(ctx.module.config["notifiers"][name])
+        notifier = ctx.engine.registry.resolve_notifier(config)
+        await notifier.send(message, severity, config)
+    except Exception as e:
+        _log(f"Notifier {name} failed: {e}")
+
+
+def _log(message: str) -> None:
+    # stderr, because stdout carries the protocol when serving MCP over stdio.
+    print(f"[gatent] {message}", file=sys.stderr)

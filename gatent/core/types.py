@@ -164,6 +164,14 @@ class Event:
             "timestamp": self.timestamp.isoformat(),
         }
 
+    @classmethod
+    def from_dict(cls, data: dict) -> "Event":
+        return cls(**{
+            **data,
+            "severity": Severity(data["severity"]),
+            "timestamp": datetime.fromisoformat(data["timestamp"]),
+        })
+
 
 # ===== Navigation =====
 
@@ -189,6 +197,24 @@ class RoutedEntry:
     template_name: Optional[str] = None
     requires_approval: bool = False
 
+    def to_dict(self) -> dict:
+        return {
+            "event": self.event.to_dict(),
+            "sinks": self.sinks,
+            "notifiers": self.notifiers,
+            "severity": self.severity.value,
+            "template_name": self.template_name,
+            "requires_approval": self.requires_approval,
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "RoutedEntry":
+        return cls(**{
+            **data,
+            "event": Event.from_dict(data["event"]),
+            "severity": Severity(data["severity"]),
+        })
+
 
 # ===== Pipeline context (mutable scratchpad) =====
 
@@ -208,6 +234,7 @@ class PipelineContext:
     raw_records: list[dict] = field(default_factory=list)
     events: list[Event] = field(default_factory=list)
     routed: list[RoutedEntry] = field(default_factory=list)
+    approved: bool = False  # set only by Engine.approve
 
 
 # ===== Exceptions =====
@@ -227,16 +254,16 @@ class SkipModule(GatentError):
 
 
 class AwaitingApproval(GatentError):
-    """Raised when route emits a requires_approval entry.
+    """Raised when routed entries need approval before they are delivered.
 
-    The engine catches this, stashes pipeline state, and transitions the run
-    to AWAITING_APPROVAL. The approval callback resumes from notify stage.
+    The engine catches this, stores the held entries, and moves the run to
+    AWAITING_APPROVAL. Engine.approve delivers them later.
     """
     error_class = ErrorClass.USER_ACTION_REQUIRED
 
-    def __init__(self, routed_entry: RoutedEntry):
-        super().__init__(f"Approval required for event {routed_entry.event.event_id}")
-        self.routed_entry = routed_entry
+    def __init__(self, entries: list[RoutedEntry]):
+        super().__init__(f"Approval required for {len(entries)} event(s)")
+        self.entries = entries
 
 
 class TransientError(GatentError):

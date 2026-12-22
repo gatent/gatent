@@ -34,11 +34,22 @@ class GatentMcpServer:
 
         @self.server.call_tool()
         async def call_tool(name: str, arguments: dict[str, Any]) -> list[TextContent]:
+            modules = await self.engine.config_store.list_modules()
+            if not any(m.module_id == name and self._is_exposed(m) for m in modules):
+                # Same answer for hidden and missing modules, so names do not leak.
+                return [TextContent(type="text", text=json.dumps({
+                    "error": {
+                        "code": "UnknownTool",
+                        "message": f"Unknown tool: {name}",
+                        "class": "permanent",
+                        "remediation": None,
+                    }
+                }))]
             try:
                 record = await self.engine.run_module(name, {
+                    **arguments,
                     "type": "manual",
                     "source": "mcp",
-                    **arguments,
                 })
             except Exception as exc:
                 m = map_error(exc)
@@ -60,6 +71,7 @@ class GatentMcpServer:
                 text=json.dumps({
                     "run_id": record.run_id,
                     "status": record.status.value,
+                    **({"error": record.error} if getattr(record, "error", None) else {}),
                     "events_emitted": record.events_emitted,
                     "events": events_summary,
                     "duration_ms": sum(record.stage_durations_ms.values()),

@@ -3,6 +3,7 @@ import json
 
 import click
 from rich.console import Console
+from rich.markup import escape
 
 from gatent.protocols.shared.engine_factory import build_engine
 
@@ -33,4 +34,4 @@ async def _tail(profile, module_id, limit):
         sev = color_map[e.severity.value]
         console.print(f"[{sev}]{e.severity.value.upper()}[/] "
                       f"[dim]{e.timestamp.isoformat(timespec='seconds')}[/] "
-                      f"[bold]{e.module_id}[/] [{e.type}] {json.dumps(e.payload)}")
+                      f"[bold]{e.module_id}[/] {escape(f'[{e.type}] {json.dumps(e.payload)}')}")

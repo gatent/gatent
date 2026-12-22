@@ -50,3 +50,8 @@ class StateStore(Protocol):
     ) -> None: ...
 
     async def load_approval_state(self, approval_request_id: str) -> Optional[dict]: ...
+
+    # Optional. A store without these two can pause a run, but the run can never
+    # be approved, so gated actions stay blocked.
+    #   async def claim_approval(self, approval_request_id: str, decision: str) -> bool
+    #   async def list_pending_approvals(self) -> list[dict]

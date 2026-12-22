@@ -1,5 +1,4 @@
 import asyncio
-import signal
 
 import click
 import uvicorn
@@ -21,12 +20,5 @@ def serve(ctx, host, port, mcp_stdio):
         return
     config = uvicorn.Config("gatent.protocols.rest.server:app",
                             host=host, port=port, log_level="info")
-    server = uvicorn.Server(config)
-
-    async def _run():
-        loop = asyncio.get_running_loop()
-        for sig in (signal.SIGINT, signal.SIGTERM):
-            loop.add_signal_handler(sig, server.handle_exit, sig, None)
-        await server.serve()
-
-    asyncio.run(_run())
+    # uvicorn installs its own signal handling, on Windows too.
+    uvicorn.Server(config).run()
