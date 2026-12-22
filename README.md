@@ -14,11 +14,12 @@ Gatent turns "watch this page/API and tell me when something changes" into a YAM
 - **diff** - what counts as a change (identity fields, content fields)
 - **route** - where changes go (sinks + notifiers, with severity and approval gates)
 
-Every module is simultaneously:
+Every module is available as:
 - an **MCP tool** any agent can call (`gatent serve --mcp-stdio`)
 - a **REST endpoint** (`POST /v1/modules/{id}/run`)
 - a **CLI command** (`gatent run my-watcher`)
-- a **cron job** (declarative schedule per module)
+
+Schedules can be written in a module (`triggers:`) but nothing runs them yet. Use cron or Task Scheduler to call `gatent run` for now.
 
 ## Quickstart
 
