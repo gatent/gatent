@@ -94,7 +94,7 @@ sinks:
 notifiers:
   phone:
     type: ntfy
-    topic: "gatent-kdp-status"
+    topic: "$GATENT_NTFY_TOPIC"
     title: "KDP"
 
 notify_templates:

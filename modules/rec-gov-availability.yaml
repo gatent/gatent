@@ -79,7 +79,7 @@ sinks:
 notifiers:
   phone:
     type: ntfy
-    topic: "gatent-camping-alerts"
+    topic: "$GATENT_NTFY_TOPIC"
     title: "Campsite available"
 
 notify_templates:

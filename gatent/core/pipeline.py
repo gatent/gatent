@@ -6,6 +6,7 @@ from gatent.core.router import Router
 from gatent.core.templates import DEFAULT_TEMPLATE, render_template
 from gatent.core.types import (
     AwaitingApproval,
+    PermanentError,
     PipelineContext,
     RunRecord,
     SinkError,
@@ -13,10 +14,46 @@ from gatent.core.types import (
 )
 
 
+_READING_STEPS = {
+    "goto", "wait_for", "wait_for_selector", "extract_inline",
+    "scroll", "scroll_to_bottom", "screenshot",
+}
+
+
+def _only_reads(step: dict) -> bool:
+    if step.get("type") == "api_call":
+        return str(step.get("method", "GET")).upper() in ("GET", "HEAD")
+    return step.get("type") in _READING_STEPS
+
+
+def check_before_acting(config: dict) -> None:
+    """Refuse a module before it logs in or sends anything.
+
+    The approval stage comes after navigate, so a module that asks for approval
+    and also acts would act first and ask afterwards. Until approval can come
+    before the action, such a module does not run.
+    """
+    navigate = config.get("navigate") or {}
+    steps = navigate.get("steps") or []
+    asks = any(rule.get("requires_approval") for rule in config.get("route") or [])
+    if asks and not all(_only_reads(step) for step in steps):
+        raise PermanentError(
+            "Refused: this module needs approval, but its web steps would act before "
+            "anyone could approve. Asking before acting is not built yet."
+        )
+    if "{{" in str(navigate):
+        raise PermanentError(
+            "Refused: the web steps contain a {{ placeholder }}. Filling those in is "
+            "not built yet, and sending them as they are would reach a real site."
+        )
+
+
 async def execute_pipeline(ctx: PipelineContext, record: RunRecord) -> None:
     """Run all 9 stages against the context. Mutates record + ctx."""
     engine = ctx.engine
     module = ctx.module
+
+    check_before_acting(module.config)
 
     # Stage 1: TRIGGER (already fired)
     record.stage_started("trigger")

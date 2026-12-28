@@ -10,7 +10,7 @@ from gatent.core.types import Module
 class ConfigStore(Protocol):
     """Loads, lists, and persists modules.
 
-    Implementations: NotionConfigStore (Morgan's profile), YamlFilesConfigStore
+    Implementations: NotionConfigStore (cloud profile), YamlFilesConfigStore
     (cloud-lite), DatabaseConfigStore (multi-tenant cloud).
     """
 

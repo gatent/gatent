@@ -2,8 +2,8 @@ schema_version: 0
 module_version: "0.1.0"
 title: "Recreation.gov Booker"
 description: |
-  Submits a booking for a campsite. Requires step-up auth on every invocation;
-  this module CANNOT be called by an agent without explicit user approval.
+  NOT USABLE YET: Gatent refuses to run it. It would check out before anyone
+  could approve, and its placeholders are not filled in. Kept as a design sample.
 tags: [outdoors, recreation-gov, booking, high-stakes]
 
 auth_profile_id: rec-gov-account
@@ -65,7 +65,7 @@ sinks:
 notifiers:
   phone:
     type: ntfy
-    topic: "gatent-bookings"
+    topic: "$GATENT_NTFY_TOPIC"
     title: "Booking confirmed"
 
 notify_templates:

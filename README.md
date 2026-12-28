@@ -88,3 +88,17 @@ proxy on the same machine looks like a local caller.
 To serve under a name other than localhost, also set `GATENT_ALLOWED_HOSTS` to that
 name. Any other host name is refused, which stops foreign web pages from reaching a
 local server.
+
+## What does not work yet
+
+- **Approval before an action.** Approval is checked after the web steps, so Gatent
+  refuses any module that asks for approval and also submits, posts or clicks.
+- **Placeholders in web steps.** `{{ ... }}` is not filled in. A module that uses it there
+  is refused instead of sending the placeholder to a real site.
+
+Because of these, four of the six modules in `modules/` are refused today:
+`rec-gov-book`, `rec-gov-availability`, `procore-rfi-watcher` and `ntfy-approval-gate`.
+The other two have not been tried on their real sites.
+
+Notifications go to the ntfy topic in `GATENT_NTFY_TOPIC`. Anyone who knows a topic name
+can read it, so choose a long, secret one.
