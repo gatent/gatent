@@ -102,7 +102,7 @@ sinks:
 notifiers:
   phone:
     type: ntfy
-    topic: "gatent-procore-rfis"
+    topic: "$GATENT_NTFY_TOPIC"
     base_url: "https://ntfy.sh"
     title: "Procore RFI"
 
