@@ -6,7 +6,7 @@ the public/metered surface. MCP-over-HTTP is deferred (see KNOWN GAP); MCP-over-
 ships via the CLI today.
 
 Deploy:  modal deploy gatent/deploy.py
-Prereq:  modal secret gatent-secrets incl. GATENT_PROFILE=cloud.
+Prereq:  modal secret gatent-secrets incl. GATENT_PROFILE=cloud and GATENT_API_KEY.
 """
 import modal
 
@@ -17,7 +17,7 @@ image = (
         "pydantic>=2.7", "pyyaml>=6.0", "lxml>=5.0", "jsonpath-ng>=1.6",
         "croniter>=2.0", "click>=8.1", "rich>=13.7",
         "cryptography>=42.0", "boto3>=1.34", "asyncpg>=0.29",
-        "supabase>=2.4", "notion-client>=2.2", "playwright>=1.44", "mcp>=1.0",
+        "supabase>=2.4", "notion-client>=2.2", "playwright>=1.44", "mcp>=1.0,<2",
     ])
     .run_commands("playwright install --with-deps chromium")
     .add_local_python_source("gatent")
