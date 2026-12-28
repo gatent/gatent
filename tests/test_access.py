@@ -24,7 +24,7 @@ def _all_calls(app):
 def _status(app, method, path, host, headers=None):
     async def go():
         t = httpx.ASGITransport(app=app, client=(host, 1), raise_app_exceptions=False)
-        async with httpx.AsyncClient(transport=t, base_url="http://x") as c:
+        async with httpx.AsyncClient(transport=t, base_url="http://127.0.0.1") as c:
             return (await c.request(method, path, json={}, headers=headers or {})).status_code
     return asyncio.run(go())
 
