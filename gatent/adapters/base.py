@@ -5,9 +5,10 @@ Adapters implement these. The engine consumes only these ABCs.
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from gatent.core.types import Event, Module, NavigationResult, PipelineContext
+if TYPE_CHECKING:  # type hints only; a runtime import here is circular
+    from gatent.core.types import Event, Module, NavigationResult, PipelineContext
 
 
 class Runner(ABC):
