@@ -77,3 +77,14 @@ High-stakes modules set `mcp_exposed: false` and `requires_approval: true` - age
 ## License
 
 Apache-2.0. Copyright Empty-M Software LLC.
+
+## REST access
+
+Set `GATENT_API_KEY` and send it as `Authorization: Bearer <key>`. Without a key,
+the local profile answers only calls from the same machine, and the cloud profile
+refuses every call. Put a server behind a reverse proxy only with a key set: a
+proxy on the same machine looks like a local caller.
+
+To serve under a name other than localhost, also set `GATENT_ALLOWED_HOSTS` to that
+name. Any other host name is refused, which stops foreign web pages from reaching a
+local server.

@@ -4,6 +4,8 @@ Adapters self-register at import time via decorators.
 """
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from gatent.adapters.base import (
     Extractor,
     Notifier,
@@ -12,10 +14,12 @@ from gatent.adapters.base import (
     Transformer,
     Trigger,
 )
-from gatent.core.config_store_protocol import ConfigStore
-from gatent.core.state_store_protocol import StateStore
-from gatent.core.types import Module
-from gatent.core.vault_protocol import Vault
+
+if TYPE_CHECKING:  # type hints only; a runtime import here is circular
+    from gatent.core.config_store_protocol import ConfigStore
+    from gatent.core.state_store_protocol import StateStore
+    from gatent.core.types import Module
+    from gatent.core.vault_protocol import Vault
 
 
 class AdapterRegistry:
